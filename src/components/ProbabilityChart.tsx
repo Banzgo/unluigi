@@ -1,7 +1,7 @@
 import { Bar, BarChart, CartesianGrid, XAxis, YAxis } from "recharts";
 import type { SimulationResults } from "../engine";
 import { buildBarColorMap } from "./barColors";
-import { ChartModeToggle, PercentileLegend, useChartState } from "./ChartModeToggle";
+import { type ChartMode, ChartModeToggle, PercentileLegend, useChartState } from "./ChartModeToggle";
 import { TailColoredBarChart } from "./TailColoredBarChart";
 import { Card } from "./ui/card";
 import { ChartContainer, ChartTooltip } from "./ui/chart";
@@ -23,6 +23,40 @@ interface TooltipProps {
 		};
 		dataKey?: string;
 	}>;
+}
+
+function SingleResultTooltip({ active, payload, chartMode }: TooltipProps & { chartMode: ChartMode }) {
+	if (!active || !payload?.length) return null;
+	const data = payload[0].payload;
+	const value = chartMode === "cumulative" ? data.cumulative : data.probability;
+	const label =
+		chartMode === "cumulative"
+			? `${data.wounds}+ wounds: ${value?.toFixed(2)}%`
+			: `${data.wounds} wounds: ${value?.toFixed(2)}%`;
+	return (
+		<div className="bg-card border border-border rounded-md p-2 shadow-md">
+			<p className="text-sm text-foreground">{label}</p>
+		</div>
+	);
+}
+
+function VersusResultTooltip({ active, payload, chartMode }: TooltipProps & { chartMode: ChartMode }) {
+	if (!active || !payload?.length) return null;
+	const data = payload[0].payload;
+	const isProb = chartMode === "probability";
+	const value1 = isProb ? data.probability : data.cumulative;
+	const value2 = isProb ? data.probability2 : data.cumulative2;
+	const suffix = chartMode === "cumulative" ? "+" : "";
+	return (
+		<div className="bg-card border border-border rounded-md p-2 shadow-md">
+			<p className="text-sm text-foreground font-semibold mb-1">
+				{data.wounds}
+				{suffix} wounds
+			</p>
+			<p className="text-sm text-brand-green">Profile 1: {value1?.toFixed(2)}%</p>
+			<p className="text-sm text-orange-500">Profile 2: {value2?.toFixed(2)}%</p>
+		</div>
+	);
 }
 
 function computeCumulative(distribution: { wounds: number; probability: number }[], wound: number): number {
@@ -52,21 +86,6 @@ function SingleResultChart({ results }: { results: SimulationResults }) {
 
 	const formatXAxisTick = (value: number) => (hasMoreData && value === maxWounds ? `${value}+` : String(value));
 
-	const CustomTooltip = ({ active, payload }: TooltipProps) => {
-		if (!active || !payload?.length) return null;
-		const data = payload[0].payload;
-		const value = chartMode === "cumulative" ? data.cumulative : data.probability;
-		const label =
-			chartMode === "cumulative"
-				? `${data.wounds}+ wounds: ${value?.toFixed(2)}%`
-				: `${data.wounds} wounds: ${value?.toFixed(2)}%`;
-		return (
-			<div className="bg-card border border-border rounded-md p-2 shadow-md">
-				<p className="text-sm text-foreground">{label}</p>
-			</div>
-		);
-	};
-
 	return (
 		<Card className="p-4 sm:p-6 bg-card border-border">
 			<div className="text-center space-y-2 mb-4 sm:mb-6">
@@ -86,7 +105,7 @@ function SingleResultChart({ results }: { results: SimulationResults }) {
 				isMobile={isMobile}
 				tickFormatter={formatXAxisTick}
 				getBarColor={getBarColor}
-				tooltipContent={<CustomTooltip />}
+				tooltipContent={<SingleResultTooltip chartMode={chartMode} />}
 			/>
 			<PercentileLegend lowLabel="Unluigi" highLabel="Luigi" />
 			<ChartModeToggle chartMode={chartMode} onChange={setChartMode} />
@@ -120,25 +139,6 @@ function VersusResultChart({ results, results2 }: { results: SimulationResults; 
 	}));
 
 	const chartData = chartMode === "cumulative" ? cumulativeData : baseChartData;
-
-	const CustomTooltip = ({ active, payload }: TooltipProps) => {
-		if (!active || !payload?.length) return null;
-		const data = payload[0].payload;
-		const isProb = chartMode === "probability";
-		const value1 = isProb ? data.probability : data.cumulative;
-		const value2 = isProb ? data.probability2 : data.cumulative2;
-		const suffix = chartMode === "cumulative" ? "+" : "";
-		return (
-			<div className="bg-card border border-border rounded-md p-2 shadow-md">
-				<p className="text-sm text-foreground font-semibold mb-1">
-					{data.wounds}
-					{suffix} wounds
-				</p>
-				<p className="text-sm text-brand-green">Profile 1: {value1?.toFixed(2)}%</p>
-				<p className="text-sm text-orange-500">Profile 2: {value2?.toFixed(2)}%</p>
-			</div>
-		);
-	};
 
 	return (
 		<Card className="p-4 sm:p-6 bg-card border-border">
@@ -186,7 +186,7 @@ function VersusResultChart({ results, results2 }: { results: SimulationResults; 
 						stroke="var(--muted-foreground)"
 						tick={{ fill: "var(--muted-foreground)" }}
 					/>
-					<ChartTooltip content={<CustomTooltip />} cursor={{ fill: "var(--muted)" }} />
+					<ChartTooltip content={<VersusResultTooltip chartMode={chartMode} />} cursor={{ fill: "var(--muted)" }} />
 					<Bar
 						dataKey={chartMode === "cumulative" ? "cumulative" : "probability"}
 						fill="hsl(142, 76%, 36%)"

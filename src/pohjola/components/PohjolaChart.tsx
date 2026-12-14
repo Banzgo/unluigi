@@ -1,5 +1,5 @@
 import { buildBarColorMap } from "@/components/barColors";
-import { ChartModeToggle, PercentileLegend, useChartState } from "@/components/ChartModeToggle";
+import { type ChartMode, ChartModeToggle, PercentileLegend, useChartState } from "@/components/ChartModeToggle";
 import { TailColoredBarChart } from "@/components/TailColoredBarChart";
 import { Card } from "@/components/ui/card";
 import type { PohjolaSimulationResults } from "../engine/types";
@@ -19,6 +19,24 @@ interface TooltipProps {
 			avgBlocks: number;
 		};
 	}>;
+}
+
+function PohjolaTooltip({ active, payload, chartMode }: TooltipProps & { chartMode: ChartMode }) {
+	if (!active || !payload?.length) return null;
+	const d = payload[0].payload;
+	const val = chartMode === "cumulative" ? d.cumulative : d.probability;
+	const label =
+		chartMode === "cumulative" ? `${d.damage}+ damage: ${val.toFixed(2)}%` : `${d.damage} damage: ${val.toFixed(2)}%`;
+	return (
+		<div className="bg-card border border-border rounded-md p-2 shadow-md space-y-1">
+			<p className="text-sm text-foreground">{label}</p>
+			<p className="text-xs text-muted-foreground">
+				Avg crits: {d.avgCrits.toFixed(2)}
+				<br />
+				Avg saves: {d.avgBlocks.toFixed(2)}
+			</p>
+		</div>
+	);
 }
 
 export function PohjolaChart({ results }: PohjolaChartProps) {
@@ -51,24 +69,6 @@ export function PohjolaChart({ results }: PohjolaChartProps) {
 
 	const formatXTick = (value: number) => (hasMoreData && value === maxDamage ? `${value}+` : String(value));
 
-	const CustomTooltip = ({ active, payload }: TooltipProps) => {
-		if (!active || !payload?.length) return null;
-		const d = payload[0].payload;
-		const val = chartMode === "cumulative" ? d.cumulative : d.probability;
-		const label =
-			chartMode === "cumulative" ? `${d.damage}+ damage: ${val.toFixed(2)}%` : `${d.damage} damage: ${val.toFixed(2)}%`;
-		return (
-			<div className="bg-card border border-border rounded-md p-2 shadow-md space-y-1">
-				<p className="text-sm text-foreground">{label}</p>
-				<p className="text-xs text-muted-foreground">
-					Avg crits: {d.avgCrits.toFixed(2)}
-					<br />
-					Avg saves: {d.avgBlocks.toFixed(2)}
-				</p>
-			</div>
-		);
-	};
-
 	return (
 		<Card className="p-4 sm:p-6 bg-card border-border">
 			{/* Header */}
@@ -97,7 +97,7 @@ export function PohjolaChart({ results }: PohjolaChartProps) {
 				isMobile={isMobile}
 				tickFormatter={formatXTick}
 				getBarColor={getBarColor}
-				tooltipContent={<CustomTooltip />}
+				tooltipContent={<PohjolaTooltip chartMode={chartMode} />}
 			/>
 
 			<PercentileLegend lowLabel="Low" highLabel="High" />

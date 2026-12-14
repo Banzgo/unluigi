@@ -51,11 +51,21 @@ export function ScorePanel({
 				<p className="text-2xl font-bold font-mono">{formatVp(result.player2Vp)}</p>
 
 				{/* BP row */}
-				<p className={cn("text-3xl font-bold", p1BpAhead ? "text-green-400" : p2BpAhead ? "text-red-400" : "text-yellow-400")}>
+				<p
+					className={cn(
+						"text-3xl font-bold",
+						p1BpAhead ? "text-green-400" : p2BpAhead ? "text-red-400" : "text-yellow-400",
+					)}
+				>
 					{result.player1Bp} <span className="text-sm font-normal text-muted-foreground">BP</span>
 				</p>
 				<div />
-				<p className={cn("text-3xl font-bold", p2BpAhead ? "text-green-400" : p1BpAhead ? "text-red-400" : "text-yellow-400")}>
+				<p
+					className={cn(
+						"text-3xl font-bold",
+						p2BpAhead ? "text-green-400" : p1BpAhead ? "text-red-400" : "text-yellow-400",
+					)}
+				>
 					{result.player2Bp} <span className="text-sm font-normal text-muted-foreground">BP</span>
 				</p>
 
