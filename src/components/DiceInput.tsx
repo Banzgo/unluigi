@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { isMultipleWoundsValid } from "@/utils/simulation-helpers";
 import { type FailureRerollType, parseDiceExpression, type SpecialSaveType, type SuccessRerollType } from "../engine";
 import { SteppedCycleControl } from "./SteppedCycleControl";
 import { Button } from "./ui/button";
@@ -140,6 +141,7 @@ function isMultipleWoundsActive(value: string): boolean {
 
 export function DiceInput({ input, onUpdate, onRemove, showRemove }: DiceInputProps) {
 	const [isNumAttacksValid, setIsNumAttacksValid] = useState<boolean>(true);
+	const isMwValid = isMultipleWoundsValid(input.multipleWounds);
 	const [showSpecialRules, setShowSpecialRules] = useState<boolean>(false);
 
 	const up = (updates: Partial<DiceInputState>) => onUpdate(input.id, updates);
@@ -179,7 +181,7 @@ export function DiceInput({ input, onUpdate, onRemove, showRemove }: DiceInputPr
 					className={`bg-input text-foreground placeholder:text-gray-400 ${
 						isNumAttacksValid ? "border-border" : "border-red-500 border-2"
 					}`}
-					placeholder="10, 2d6, 2d3+1"
+					placeholder="10, 2d6, 2d3+1, 2d6max, d6min"
 				/>
 			</div>
 
@@ -307,7 +309,7 @@ export function DiceInput({ input, onUpdate, onRemove, showRemove }: DiceInputPr
 					className="w-full text-sm text-muted-foreground hover:text-foreground transition-colors pb-2"
 				>
 					<div className="flex items-center justify-between">
-						<span>Special rules</span>
+						<span className={isMwValid ? "" : "text-red-500"}>Special rules</span>
 						<span className="text-xs">{showSpecialRules ? "▼" : "▶"}</span>
 					</div>
 				</button>
@@ -324,8 +326,11 @@ export function DiceInput({ input, onUpdate, onRemove, showRemove }: DiceInputPr
 									type="text"
 									value={input.multipleWounds}
 									onChange={(e) => up({ multipleWounds: e.target.value })}
-									className="bg-input text-foreground placeholder:text-gray-500"
-									placeholder="1, d3, d6+1"
+									aria-invalid={!isMwValid}
+									className={`bg-input text-foreground placeholder:text-gray-500 ${
+										isMwValid ? "border-border" : "border-red-500 border-2"
+									}`}
+									placeholder="1, d3, d6+1, d3max, d6min"
 								/>
 							</div>
 							<div className="space-y-2">

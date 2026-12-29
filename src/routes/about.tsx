@@ -37,7 +37,7 @@ function AboutPage() {
 							</li>
 							<li className="flex items-start gap-2">
 								<span className="text-brand-green mt-1">•</span>
-								<span>Support for complex dice expressions (e.g., "2d6+3", "d3")</span>
+								<span>Support for complex dice expressions (e.g., "2d6+3", "d3", "2d6max", "d6min")</span>
 							</li>
 							<li className="flex items-start gap-2">
 								<span className="text-brand-green mt-1">•</span>

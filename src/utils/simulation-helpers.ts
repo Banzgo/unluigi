@@ -1,7 +1,7 @@
 import type { DiceInputState } from "@/components/DiceInput";
 import {
 	calculateStatistics,
-	parseDiceExpression,
+	isValidDiceExpression,
 	runSimulation,
 	type SimulationParameters,
 	type SimulationResults,
@@ -47,15 +47,14 @@ export function createDefaultInput(): DiceInputState {
  * Validates a DiceInputState to ensure it has valid input
  */
 export function validateInput(input: DiceInputState): boolean {
-	if (!input.numAttacks || input.numAttacks.trim() === "") {
-		return false;
-	}
-	try {
-		parseDiceExpression(input.numAttacks);
-		return true;
-	} catch {
-		return false;
-	}
+	return isValidDiceExpression(input.numAttacks) && isMultipleWoundsValid(input.multipleWounds);
+}
+
+/**
+ * Checks the multiple wounds field. Empty is allowed and means 1 wound.
+ */
+export function isMultipleWoundsValid(multipleWounds: string): boolean {
+	return !multipleWounds || isValidDiceExpression(multipleWounds);
 }
 
 /**

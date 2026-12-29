@@ -143,7 +143,7 @@ export function ProfileView() {
 									value={attacker.attacks || "10"}
 									onChange={(e) => updateAttacker("attacks", e.target.value || "10")}
 									className="mt-1"
-									placeholder="10 or 2d6"
+									placeholder="10, 2d6 or 2d6max"
 								/>
 							</div>
 						</div>

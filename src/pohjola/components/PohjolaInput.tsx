@@ -156,7 +156,7 @@ export function PohjolaInput({ initialState, autoRun, onResults }: PohjolaInputP
 						className={`bg-input text-foreground placeholder:text-gray-400 ${
 							poolValid ? "border-border" : "border-red-500 border-2"
 						}`}
-						placeholder="6, 2d6, 2d3+1"
+						placeholder="6, 2d6, 2d3+1, 2d6max, d6min"
 					/>
 				</div>
 

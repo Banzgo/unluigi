@@ -1,4 +1,4 @@
-export { parseDiceExpression } from "./dice";
+export { isValidDiceExpression, parseDiceExpression } from "./dice";
 export type {
 	CastingRerollType,
 	DispelRerollType,

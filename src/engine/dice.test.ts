@@ -2,7 +2,7 @@
  * Unit tests for dice rolling utilities
  */
 
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import {
 	isSuccess,
 	parseDiceExpression,
@@ -204,6 +204,53 @@ describe("parseDiceExpression", () => {
 		expect(() => parseDiceExpression("d8")).toThrow(); // Only d3 and d6 supported
 		expect(() => parseDiceExpression("2d10")).toThrow();
 		expect(() => parseDiceExpression("abc")).toThrow();
+	});
+
+	describe("minimized and maximized rolls", () => {
+		afterEach(() => {
+			vi.restoreAllMocks();
+		});
+
+		/** Make the next D6 rolls return the given values */
+		function mockD6Rolls(...rolls: number[]) {
+			const random = vi.spyOn(Math, "random");
+			for (const roll of rolls) {
+				random.mockReturnValueOnce((roll - 0.5) / 6);
+			}
+			return random;
+		}
+
+		// D3 results are derived from D6 rolls: 1-2 → 1, 3-4 → 2, 5-6 → 3
+		it.each([
+			{ expression: "d6max", rolls: [2, 5], expected: 5 },
+			{ expression: "d6min", rolls: [2, 5], expected: 2 },
+			{ expression: "1d6max", rolls: [6, 1], expected: 6 },
+			{ expression: "2d6max", rolls: [3, 1, 6], expected: 9 },
+			{ expression: "2d6min", rolls: [3, 1, 6], expected: 4 },
+			{ expression: "3d6max", rolls: [4, 4, 2, 5], expected: 13 },
+			{ expression: "2d6min", rolls: [5, 5, 5], expected: 10 },
+			{ expression: "d3max", rolls: [1, 6], expected: 3 },
+			{ expression: "d3min", rolls: [1, 6], expected: 1 },
+			{ expression: "2d3max", rolls: [1, 4, 6], expected: 5 },
+			{ expression: "2d3min", rolls: [1, 4, 6], expected: 3 },
+			{ expression: "2d6max+3", rolls: [3, 1, 6], expected: 12 },
+			{ expression: "d3min-1", rolls: [4, 6], expected: 1 },
+			{ expression: " 2D6 MAX + 1 ", rolls: [3, 1, 6], expected: 10 },
+		])("should resolve $expression with rolls $rolls to $expected", ({ expression, rolls, expected }) => {
+			const random = mockD6Rolls(...rolls);
+			expect(parseDiceExpression(expression)).toBe(expected);
+			expect(random).toHaveBeenCalledTimes(rolls.length);
+		});
+
+		it("should not roll an extra die without min or max", () => {
+			const random = mockD6Rolls(3, 1);
+			expect(parseDiceExpression("2d6")).toBe(4);
+			expect(random).toHaveBeenCalledTimes(2);
+		});
+
+		it.each(["max", "6max", "d6maxmin", "d6mid", "d6+1max", "maxd6", "d8max"])("should reject %s", (expression) => {
+			expect(() => parseDiceExpression(expression)).toThrow();
+		});
 	});
 });
 

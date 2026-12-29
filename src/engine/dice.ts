@@ -11,24 +11,36 @@ export function rollD6(): number {
 }
 
 /**
- * Roll multiple D6 dice and return the sum
- * @param count Number of dice to roll
- * @returns Sum of all dice rolled
- */
-function rollMultipleD6(count: number): number {
-	let sum = 0;
-	for (let i = 0; i < count; i++) {
-		sum += rollD6();
-	}
-	return sum;
-}
-
-/**
  * Roll a D3 (simulated as (D6+1)/2 rounded down)
  * @returns A random number between 1 and 3 (inclusive)
  */
 export function rollD3(): number {
 	return Math.ceil(rollD6() / 2);
+}
+
+/**
+ * Roll multiple dice and return the sum.
+ * With "min" or "max", one extra die is rolled and the highest or lowest die is discarded.
+ * @param count Number of dice to sum
+ * @param rollDie Function that rolls a single die
+ * @param mode "min" keeps the lowest dice, "max" keeps the highest dice
+ * @returns Sum of the kept dice
+ */
+function rollSum(count: number, rollDie: () => number, mode?: "min" | "max"): number {
+	const diceToRoll = mode ? count + 1 : count;
+	let sum = 0;
+	let lowest = Number.POSITIVE_INFINITY;
+	let highest = 0;
+	for (let i = 0; i < diceToRoll; i++) {
+		const roll = rollDie();
+		sum += roll;
+		lowest = Math.min(lowest, roll);
+		highest = Math.max(highest, roll);
+	}
+
+	if (mode === "min") return sum - highest;
+	if (mode === "max") return sum - lowest;
+	return sum;
 }
 
 /**
@@ -67,6 +79,7 @@ export function rollDispelDice(count: number): number[] {
 /**
  * Parse dice expression and return the result
  * Supports: "d6", "2d6", "d3", "2d6+3", "d3+1", or plain numbers
+ * Minimized/maximized rolls: "d6min", "2d6max", "2d3max+1" (roll one extra die, keep the lowest/highest)
  * @param expression The dice expression to parse
  * @returns The result of rolling the expression
  */
@@ -84,32 +97,34 @@ export function parseDiceExpression(expression: string | number): number {
 		return Number.parseInt(expr, 10);
 	}
 
-	// Match pattern: [count]d[sides][+/-modifier]
-	// Examples: "d6", "2d6", "d3", "2d6+3", "3d3+1"
-	const match = expr.match(/^(\d*)d([36])([+-]\d+)?$/);
+	// Match pattern: [count]d[sides][min|max][+/-modifier]
+	// Examples: "d6", "2d6", "d3", "2d6+3", "3d3+1", "2d6max", "d3min+1"
+	const match = expr.match(/^(\d*)d([36])(min|max)?([+-]\d+)?$/);
 
 	if (!match) {
 		throw new Error(`Invalid dice expression: ${expression}`);
 	}
 
 	const count = match[1] ? Number.parseInt(match[1], 10) : 1;
-	const sides = Number.parseInt(match[2], 10);
-	const modifier = match[3] ? Number.parseInt(match[3], 10) : 0;
+	const rollDie = match[2] === "3" ? rollD3 : rollD6;
+	const mode = match[3] as "min" | "max" | undefined;
+	const modifier = match[4] ? Number.parseInt(match[4], 10) : 0;
 
-	if (sides !== 3 && sides !== 6) {
-		throw new Error(`Only d3 and d6 are supported, got d${sides}`);
+	return rollSum(count, rollDie, mode) + modifier;
+}
+
+/**
+ * Check whether a value is a dice expression that parseDiceExpression accepts
+ * @param expression The dice expression to check
+ * @returns True if the expression is valid
+ */
+export function isValidDiceExpression(expression: string | number): boolean {
+	try {
+		parseDiceExpression(expression);
+		return true;
+	} catch {
+		return false;
 	}
-
-	let result = 0;
-	if (sides === 6) {
-		result = rollMultipleD6(count);
-	} else if (sides === 3) {
-		for (let i = 0; i < count; i++) {
-			result += rollD3();
-		}
-	}
-
-	return result + modifier;
 }
 
 /**
